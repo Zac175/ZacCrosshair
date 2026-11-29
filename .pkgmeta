@@ -1,0 +1,11 @@
+# Builds the ZacCrosshair release zip (BigWigsMods/packager).
+# The repo's root is the addon's own folder.
+package-as: ZacCrosshair
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - CHANGELOG.md
+  - README.md

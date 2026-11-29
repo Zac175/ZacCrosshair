@@ -1,0 +1,4 @@
+v1.0.0
+- First release: ZacUI's crosshair by itself.
+- Lines to your target's nameplate, a frame around it, colours by melee range and a warning when you stand in front.
+- Sleeps while ZacUI is on; your crosshair carries over between the two.

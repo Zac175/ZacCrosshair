@@ -1,0 +1,66 @@
+## Interface: 11509, 20506, 16001
+## Title: |cffff5555Zac's Crosshair|r
+## Notes: Lines from the screen edges in to your target's nameplate, a reticle frame around it, colours by melee range and a warning when you stand in front. Sleeps while ZacUI is switched on: ZacUI has this crosshair built in.
+## Author: Zac
+## X-Website: https://zacaddons.com/
+## Version: 1.0.0
+## IconTexture: Interface\Icons\Ability_Hunter_SniperShot
+## SavedVariables: ZacCrosshairDB
+## SavedVariablesPerCharacter: ZacCrosshairCharDB
+## X-Category: Combat
+## OptionalDeps: LibSharedMedia-3.0
+# Built from ZacUI by tools/standalone/build.py: do not edit these files
+# by hand, change ZacUI and build again.
+
+SA\SA_Boot.lua
+Core\Core_Forever.lua
+Libs\LibStub\LibStub.lua
+Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
+Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
+Libs\LibDBIcon-1.0\LibDBIcon-1.0.lua
+Core\Core_Boot.lua
+SA\SA_Early.lua
+Core\Core_Flavor.lua
+Core\Core_Numbers.lua
+Core\Core_Names.lua
+Core\Core_Colors.lua
+Core\Core_MediaNames.lua
+Core\Core_Sounds.lua
+Core\Core_Fonts.lua
+Core\Core_Registry.lua
+Core\Core_SharedMedia.lua
+Core\Core_Media.lua
+Core\Core_Look.lua
+Core\Core_Pixel.lua
+Core\Core_Finish.lua
+Core\Core_Services.lua
+UI\Framework\UIF_Base.lua
+UI\Framework\UIF_Widgets.lua
+UI\Framework\UIF_Panels.lua
+UI\Framework\UIF_Bars.lua
+UI\Framework\UIF_Anim.lua
+UI\Framework\UIF_Settings.lua
+UI\Framework\UIF_Controls.lua
+UI\Framework\UIF_Dialogs.lua
+UI\Framework\UIF_Pickers.lua
+UI\Framework\UIF_Custom.lua
+UI\Framework\UIF_CustomUI.lua
+UI\Framework\UIF_Pool.lua
+UI\Framework\UIF_Movers.lua
+UI\Framework\UIF_EditSession.lua
+UI\Framework\UIF_EditMode.lua
+UI\Framework\UIF_PreviewDrag.lua
+UI\Config\Config_Base.lua
+UI\Config\Config_Style.lua
+Crosshair\Crosshair_Core.lua
+SA\SA_Host.lua
+Options\Options.lua
+Options\Core\Config_Search.lua
+Options\Core\Config_SearchBox.lua
+Options\Core\Config_Preview.lua
+Options\Core\Config_Window.lua
+Options\Core\Config_PreviewDrag.lua
+Options\Core\Config_EditLinks.lua
+SA\SA_Page.lua
+SA\SA_Appearance.lua
+SA\SA_Finish.lua
