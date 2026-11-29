@@ -3,6 +3,7 @@
 ## Notes: Lines from the screen edges in to your target's nameplate, a reticle frame around it, colours by melee range and a warning when you stand in front. Sleeps while ZacUI is switched on: ZacUI has this crosshair built in.
 ## Author: Zac
 ## X-Website: https://zacaddons.com/
+## X-Curse-Project-ID: 1838974
 ## Version: 1.0.0
 ## IconTexture: Interface\Icons\Ability_Hunter_SniperShot
 ## SavedVariables: ZacCrosshairDB
