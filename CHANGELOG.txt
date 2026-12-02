@@ -1,3 +1,6 @@
+v1.0.1
+- The crosshair no longer draws over an open window (the game's options, bags, other addons' windows).
+
 v1.0.0
 - First release: ZacUI's crosshair by itself.
 - Lines to your target's nameplate, a frame around it, colours by melee range and a warning when you stand in front.
