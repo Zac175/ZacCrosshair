@@ -1,3 +1,8 @@
+v1.0.2
+- Edit Mode: Redo next to Undo, saved layouts, locked boxes, Ctrl+click to pick several and line them up, and a
+  typed position for the picked box.
+- Edit Mode: double-click a box to open its settings beside Edit Mode.
+
 v1.0.1
 - The crosshair no longer draws over an open window (the game's options, bags, other addons' windows).
 

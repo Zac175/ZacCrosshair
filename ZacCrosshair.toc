@@ -4,7 +4,7 @@
 ## Author: Zac
 ## X-Website: https://zacaddons.com/
 ## X-Curse-Project-ID: 1838974
-## Version: 1.0.1
+## Version: 1.0.2
 ## IconTexture: Interface\Icons\Ability_Hunter_SniperShot
 ## SavedVariables: ZacCrosshairDB
 ## SavedVariablesPerCharacter: ZacCrosshairCharDB
