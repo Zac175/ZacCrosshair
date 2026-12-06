@@ -1,3 +1,6 @@
+v1.0.3
+- Edit Mode: opening a box's settings steps out of Edit Mode, and closing the settings brings you back to it.
+
 v1.0.2
 - Edit Mode: Redo next to Undo, saved layouts, locked boxes, Ctrl+click to pick several and line them up, and a
   typed position for the picked box.
