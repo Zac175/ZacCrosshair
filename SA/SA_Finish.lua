@@ -108,7 +108,7 @@ ev:SetScript("OnEvent", function(self, event, name)
         self:UnregisterEvent("PLAYER_LOGIN")
         if ns.Look and ns.Look.Relatch then ns.Look.Relatch() end
         if ns.ApplyAllMovers then ns.ApplyAllMovers() end
-        Print("v1.0.3 loaded. /zch opens the settings.")
+        Print("v1.0.4 loaded. /zch opens the settings.")
     else
         if type(ZacCrosshairDB) ~= "table" then return end
         ZacCrosshairDB.handoff = type(ZacCrosshairDB.handoff) == "table" and ZacCrosshairDB.handoff or {}

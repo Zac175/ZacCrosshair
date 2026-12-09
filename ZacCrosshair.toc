@@ -4,7 +4,7 @@
 ## Author: Zac
 ## X-Website: https://zacaddons.com/
 ## X-Curse-Project-ID: 1838974
-## Version: 1.0.3
+## Version: 1.0.4
 ## IconTexture: Interface\Icons\Ability_Hunter_SniperShot
 ## SavedVariables: ZacCrosshairDB
 ## SavedVariablesPerCharacter: ZacCrosshairCharDB
@@ -51,6 +51,7 @@ UI\Framework\UIF_Movers.lua
 UI\Framework\UIF_EditSession.lua
 UI\Framework\UIF_EditMode.lua
 UI\Framework\UIF_PreviewDrag.lua
+UI\Framework\UIF_Undo.lua
 UI\Config\Config_Base.lua
 UI\Config\Config_Style.lua
 Crosshair\Crosshair_Core.lua
