@@ -1,3 +1,7 @@
+v1.0.5
+- Classic WoW UI style: borders sit on the very edge of buttons and windows instead of across them.
+- Text keeps its black edge when Outlined text is off.
+
 v1.0.4
 - Settings: undo and redo for the changes you make in the settings window (Ctrl+Z and Ctrl+Y).
 

@@ -348,7 +348,7 @@ ns.FEATURE_FLAVORS = {
     { id = "uf_party_targets", part = "Zacui_UnitFrames", name = "Party targets (who each party member is targeting)",
       changed = { forever = "an enemy target's health shows in combat as the game hands it over (" .. SHOWN .. ")",
                   retail = "an enemy target's health shows in combat as the game hands it over (" .. SHOWN_R .. ")" } },
-    { id = "nameplates", part = "Zacui_Nameplates", name = "Nameplates (health, casts, threat, target arrows, soft target)",
+    { id = "nameplates", part = "Zacui_Nameplates", name = "Nameplates (health, casts, threat, target arrows)",
       changed = { forever = "enemy health bars, the percent, cast bars and the debuff row show in combat as the game hands them over ("
                   .. SHOWN .. "): bars jump instead of gliding, and a hidden cast wears the plain cast colour with no "
                   .. "cast alert, script or cast target (they need the spell's id or the caster's target)",
@@ -376,11 +376,13 @@ ns.FEATURE_FLAVORS = {
     { id = "raidmods", part = "Zacui_RaidMods", whole = true,
       name = "Raid mods: boss timers, warnings and marks for each game's raids",
       changed = { tbc = "TBC's raids instead of Classic Era's: Karazhan, Gruul, Magtheridon, Serpentshrine, Tempest Keep, "
-                  .. "Mount Hyjal, Black Temple, Zul'Aman and the Sunwell" },
-      off = { forever = "Forever gives addons no combat log for the boss timers (and its raids open on 9 December)",
-              retail = "Retail gives addons no combat log for the boss timers, and its raids are Midnight's, not the Classic "
+                  .. "Mount Hyjal, Black Temple, Zul'Aman and the Sunwell",
+                  forever = "Forever's raids: the Barrow Deeps, Hyjal Summit and Onyxia's Lair. Forever gives addons no combat log "
+                  .. "and hides which spell a boss casts, so the timers run from the pull and from the boss's cast bar (how long "
+                  .. "a cast runs tells which ability it was); debuff lists, raid-frame marks and health phases are not possible" },
+      off = { retail = "Retail gives addons no combat log for the boss timers, and its raids are Midnight's, not the Classic "
               .. "raids these mods know; a Retail boss-mod pack is another product" },
-      kind = CANT_R, pages = { "raidmods" } },
+      kind = { retail = "cant" }, pages = { "raidmods" } },
     { id = "raidtools", part = "Zacui_RaidTools", name = "/pull, /break, /range, raid sync and speech settings",
       changed = { forever = MSG, retail = MSG_R } },
     { id = "auras", part = "Zacui_Auras", name = "Aura engine",
@@ -421,6 +423,11 @@ ns.FEATURE_FLAVORS = {
       changed = { forever = "assignments shared with other paladins: " .. MSG },
       off = { retail = "Retail has no class-assigned blessings: a paladin buffs the whole raid with one spell" },
       kind = { retail = "not_there" }, pages = { "blessings" } },
+    -- (2026-12-11, Zac: "something that works with gargul in zui so i can get rid of that dogshit addon")
+    { id = "loot", part = "Zacui_Loot", whole = true, name = "GDKP and loot master (works with Gargul)",
+      changed = { forever = "auctions and roll-offs from the loot master: " .. MSG },
+      off = { retail = "ZacUI's loot windows are built for the classic clients" },
+      kind = { retail = "not_there" }, pages = { "loot" } },
     { id = "buffrem", part = "Zacui_BuffReminders", whole = true, name = "Buff reminders and the buff tracker",
       off = { retail = "Retail's raid buffs are raid-wide with no ranks or reagents, and other players' buffs are hidden "
               .. "from addons in combat; a table of Retail's buffs for the reminder is coming later" },
@@ -531,7 +538,7 @@ ns.FEATURE_FLAVORS = {
     { id = "raid_perf", part = "Zacui_QoL", name = "Raid performance mode" },
     { id = "boss_fx", part = "Zacui_QoL", name = "Boss particle levels",
       changed = { tbc = "TBC's raids (Karazhan to the Sunwell); Zul'Aman is not listed, its boss ids are not confirmed",
-                  forever = "no bosses listed yet (Forever's raids are not out); the raid and world particle levels work",
+                  forever = "Forever's raids: the Barrow Deeps, Hyjal Summit and Onyxia's Lair",
                   retail = "no bosses listed (Retail's raid bosses are not in the list); the raid and world particle levels work" },
       notes = { "qol" } },
     { id = "autoroll", part = "Zacui_QoL", name = "Auto roll",
@@ -543,9 +550,7 @@ ns.FEATURE_FLAVORS = {
                   retail = "other raiders' timers (addon messages): " .. MSG_R } },
     -- feature cluster 1 (2026-11-07)
     { id = "auto_combatlog", part = "Zacui_QoL", name = "Combat logging on its own when you enter a raid (or a dungeon)",
-      changed = { forever = "Forever's raids open on 9 December; until then there is no raid to log, so on Forever it only "
-                  .. "runs with \"dungeons too\" ticked and stands down otherwise" },
-      notes = { "qol" } },
+      on = { forever = "Forever's raids (the Barrow Deeps, Hyjal Summit, Onyxia's Lair) are logged as raids are everywhere" } },
     { id = "durability_warning", part = "Zacui_QoL", name = "Low durability warning",
       on = { forever = "gear wears and repairs the same way on Forever" } },
     { id = "talent_reminder", part = "Zacui_QoL", name = "Unspent talent points reminder",

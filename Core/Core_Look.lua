@@ -158,7 +158,7 @@ LOOKS.zacui = {
     -- a bevelled frame about 4 texels wide with a soft dark rim of 1-2
     -- more, and an upscaled icon (48-64 px) blends the next texel in at
     -- its edge - 4 + 2 + 1 = 7. The old 0.08 (5 texels) left that rim
-    -- showing on big icons. Player-tunable (Look.IconCrop: ZacCrosshairDB.iconZoom).
+    -- showing on big icons. Player-tunable (Look.IconSetting: ZacCrosshairDB.icons).
     iconCrop = 0.11,
     tabs = "flat",
     windowChrome = "flat",
@@ -791,39 +791,108 @@ function Look.MinimapSpec(part)
 end
 
 -- ============================================================
--- ICON ZOOM: one helper for every icon ZacUI draws
+-- ICONS: one helper for every icon ZacUI draws - its zoom and its edge
 -- ============================================================
---   ns.Look.IconCrop(part)            the crop an icon takes now: the
---                                     look's iconCrop (ZacUI 0.11, Classic
---                                     0), or under ZacUI's look the
---                                     player's "Icon zoom" (ZacCrosshairDB.iconZoom,
---                                     0-0.25; nil = the look's own)
---   ns.Look.CropIcon(tex, w, h, opts) crops `tex` (an icon texture) by that,
---                                     trimming the short axis further on a
---                                     non-square icon so nothing stretches
---                                     (w, h: the icon's size, else its own
---                                     size, else square). Under ZacUI's look
---                                     it also frames the icon in a 1px dark
---                                     border of ZacUI's own unless its parent
---                                     already wears one (opts.border = false:
---                                     never). opts.part: the part's look;
---                                     opts.look: a fixed look (settings
---                                     windows pass "zacui"); opts.minCrop:
---                                     a floor the crop never goes under
---                                     (kept for RecropAll too).
---                                     Remembered (weakly) and re-cropped by
---                                     Look.RecropAll() when the zoom changes.
---                                     Returns tex. Build / refresh time only.
-local ICON_ZOOM_MAX = 0.25
+-- (2026-12-10, Zac on Classic: "a lot of things dont have borders around
+-- the very edge of icons and obviously this should all be configurable")
+-- Every look has its own icon settings, the player's (ZacCrosshairDB.icons
+-- [look id]; nothing saved = the look's own):
+--   zoom   how much of each edge is cut away, 0-0.25 (ZacUI 0.11 - the
+--          game's bevel gone; the game's looks 0 - the bevel kept)
+--   edge   the line round the icon's very edge, 0-3 px (0 = none; 1
+--          under ZacUI's look, none under the game's: their own art)
+--   color  its colour (ZacUI's border colour under ZacUI's look, black
+--          under the game's looks)
+-- (ZacUI's zoom lived in ZacCrosshairDB.iconZoom until then: still read, and
+-- moved into ZacCrosshairDB.icons the next time it is changed.)
+--   ns.Look.IconSetting(id, key)        a look's setting now
+--   ns.Look.SetIconSetting(id, key, v)  saves one (nil = the look's own)
+--                                       and redraws every icon
+--   ns.Look.IconCrop(part)              the crop an icon of `part` takes
+--   ns.Look.CropIcon(tex, w, h, opts)   crops `tex` (an icon texture),
+--                                       trimming the short axis further on
+--                                       a non-square icon so nothing
+--                                       stretches (w, h: its size, else its
+--                                       own, else square), and gives it the
+--                                       look's edge - unless the icon
+--                                       already has one: opts.border =
+--                                       false (the caller draws its own: a
+--                                       coloured state edge, a ring), or it
+--                                       sits inset on every side of its
+--                                       parent (the parent's surround frames
+--                                       it), or fills a parent that wears
+--                                       ZacUI's border. Checked whenever the
+--                                       icon shows or changes picture, so a
+--                                       border added after the crop counts.
+--                                       opts.part: the part's look;
+--                                       opts.look: a fixed look (settings
+--                                       windows pass "zacui"); opts.minCrop:
+--                                       a floor the crop never goes under.
+--                                       Remembered (weakly): a settings
+--                                       change redraws it. Returns tex.
+--   ns.Look.IconEdge(tex, on, part)     only the edge, for an icon cropped
+--                                       its own way (a raid mod's zoom)
+local ICON_ZOOM_MAX, ICON_EDGE_MAX = 0.25, 3
 local cropped = setmetatable({}, { __mode = "k" })
+local edged = setmetatable({}, { __mode = "k" })
+
+local function IconSaved(id)
+    local all = type(ZacCrosshairDB) == "table" and ZacCrosshairDB.icons
+    local s = type(all) == "table" and all[id]
+    return type(s) == "table" and s or nil
+end
+
+-- a look's own value, what nothing saved stands for
+function Look.IconDefault(id, key)
+    if not LOOKS[id] then id = "zacui" end
+    if key == "zoom" then return LOOKS[id].iconCrop or 0
+    -- (the game's looks frame icons in their own art - an edge, a ring -
+    -- and add no line of their own unless the player asks)
+    elseif key == "edge" then return id == "zacui" and 1 or 0
+    elseif key == "color" then
+        if id == "zacui" and ns.Col then return ns.Col("border") end
+        return { r = 0, g = 0, b = 0, a = 1 }
+    end
+end
+
+function Look.IconSetting(id, key)
+    if not LOOKS[id] then id = "zacui" end
+    local s = IconSaved(id)
+    local v = s and s[key]
+    if key == "zoom" then
+        if v == nil and id == "zacui" and type(ZacCrosshairDB) == "table" then v = ZacCrosshairDB.iconZoom end
+        v = tonumber(v)
+        if v then return math.max(0, math.min(ICON_ZOOM_MAX, v)) end
+    elseif key == "edge" then
+        v = tonumber(v)
+        if v then return math.max(0, math.min(ICON_EDGE_MAX, math.floor(v + 0.5))) end
+    elseif key == "color" then
+        if type(v) == "table" and tonumber(v.r) then return v end
+    end
+    return Look.IconDefault(id, key)
+end
+
+-- true while a look's setting is its own (nothing saved)
+function Look.IconSettingIsDefault(id, key)
+    local s = IconSaved(id)
+    if s and s[key] ~= nil then return false end
+    if key == "zoom" and id == "zacui" and type(ZacCrosshairDB) == "table" and ZacCrosshairDB.iconZoom ~= nil then return false end
+    return true
+end
+
+function Look.SetIconSetting(id, key, value)
+    if not (type(ZacCrosshairDB) == "table" and LOOKS[id]) then return end
+    local all = type(ZacCrosshairDB.icons) == "table" and ZacCrosshairDB.icons or {}
+    local s = all[id] or {}
+    s[key] = value
+    if key == "zoom" and id == "zacui" then ZacCrosshairDB.iconZoom = nil end
+    all[id] = next(s) and s or nil
+    ZacCrosshairDB.icons = next(all) and all or nil
+    Look.RecropAll()
+end
 
 function Look.IconCrop(part)
-    local lk = Look.For(part)
-    if lk.id == "zacui" then
-        local z = type(ZacCrosshairDB) == "table" and tonumber(ZacCrosshairDB.iconZoom)
-        if z then return math.max(0, math.min(ICON_ZOOM_MAX, z)) end
-    end
-    return lk.iconCrop or 0
+    return Look.IconSetting(Look.For(part).id, "zoom")
 end
 
 -- the coords for crop c on a w x h icon: the long axis cut by c, the
@@ -843,38 +912,96 @@ function Look.IconCoords(c, w, h)
     return l, r, t, b
 end
 
--- The frame follows its icon: shown only while the icon is shown, has a
+-- Does the icon already have an edge round it? Inset on every side of
+-- its parent (the parent's surround - its border, its dark ground -
+-- frames it), or filling a parent that wears ZacUI's border.
+--
+-- (2026-12-11, Zac's error: "Texture:GetPoint(): ... Can't measure
+-- restricted regions", 117 times in a fight, from a nameplate's cast icon)
+-- Reading an icon's anchors is not allowed on a restricted region (a
+-- nameplate's, in combat), and this ran on every SetTexture. The answer
+-- only changes when the icon is anchored again, so it is worked out once
+-- and kept (_zFramed), forgotten by the icon's own SetPoint /
+-- ClearAllPoints / SetAllPoints; while the icon cannot be measured it is
+-- not measured at all - no edge for now, and the icons that waited are
+-- looked at again when the fight ends.
+local waiting = setmetatable({}, { __mode = "k" })
+local function Measurable(tex)
+    if tex.IsAnchoringRestricted then
+        local ok, restricted = pcall(tex.IsAnchoringRestricted, tex)
+        if ok then return not restricted end
+    end
+    return not (InCombatLockdown and InCombatLockdown())
+end
+
+-- how the icon sits in its parent: "inset", "fills" or "other"
+local function Measure(tex, host)
+    local tl, br
+    for i = 1, tex:GetNumPoints() do
+        local p, rel, _, x, y = tex:GetPoint(i)
+        if rel == nil or rel == host then
+            if p == "TOPLEFT" then tl = { x or 0, y or 0 }
+            elseif p == "BOTTOMRIGHT" then br = { x or 0, y or 0 } end
+        end
+    end
+    if not (tl and br) then return "other" end
+    if tl[1] > 0.25 and tl[2] < -0.25 and br[1] < -0.25 and br[2] > 0.25 then return "inset" end
+    if math.abs(tl[1]) <= 2 and math.abs(tl[2]) <= 2 and math.abs(br[1]) <= 2 and math.abs(br[2]) <= 2 then
+        return "fills"
+    end
+    return "other"
+end
+
+-- true / false, or nil while it cannot be told. (Whether the parent wears
+-- ZacUI's border is read each time: one can be added after the icon.)
+local function Framed(tex)
+    local host = tex.GetParent and tex:GetParent()
+    if not (host and tex.GetNumPoints) then return false end
+    local fit = rawget(tex, "_zFramed")
+    if fit == nil then
+        if not Measurable(tex) then
+            waiting[tex] = true
+            return nil
+        end
+        fit = Measure(tex, host)
+        rawset(tex, "_zFramed", fit)
+    end
+    if fit == "inset" then return true end
+    return fit == "fills" and rawget(host, "_zui_borderTex") ~= nil
+end
+
+local function Reanchored(tex) rawset(tex, "_zFramed", nil) end
+
+local function PaintEdge(strips, id)
+    local size = Look.IconSetting(id, "edge")
+    local c = Look.IconSetting(id, "color")
+    for _, st in ipairs(strips) do
+        st:SetColorTexture(c.r, c.g, c.b, c.a or 1)
+        if not (ns.Pixel and ns.Pixel.SetEdgeSize(st, size)) then
+            if st._zSide == "TOP" or st._zSide == "BOTTOM" then st:SetHeight(size) else st:SetWidth(size) end
+        end
+    end
+    strips._zLook = id
+end
+
+-- The edge follows its icon: shown only while the icon is shown, has a
 -- picture and is not faded out (alpha mirrored), so a hidden cast icon
 -- or an empty slot leaves no outline behind. Hooks on the icon's own
 -- show / hide / alpha / texture calls - run when the caller changes it,
 -- never per frame.
-local function SyncFrame(tex)
+local function SyncEdge(tex)
+    local id = rawget(tex, "_zIconEdge")
     local strips = rawget(tex, "_zIconFrame")
-    if not strips then return end
-    local on = rawget(tex, "_zIconFrameOn") and tex:IsShown() and tex:GetTexture() ~= nil
-    local a = tex.GetAlpha and tex:GetAlpha() or 1
-    if type(a) ~= "number" then a = 1 end
-    for _, st in ipairs(strips) do
-        if on and a > 0 then st:Show() st:SetAlpha(a) else st:Hide() end
-    end
-end
-
-local function FrameIcon(tex, on)
-    local strips = rawget(tex, "_zIconFrame")
-    rawset(tex, "_zIconFrameOn", on or nil)
-    if not on then
-        if strips then SyncFrame(tex) end
-        return
-    end
-    if not strips then
+    local on = id and tex:IsShown() and tex:GetTexture() ~= nil
+        and Look.IconSetting(id, "edge") > 0 and Framed(tex) == false
+    if on and not strips then
         local host = tex.GetParent and tex:GetParent()
         if not (host and host.CreateTexture) then return end
         strips = {}
-        local c = ns.Col and ns.Col("border") or { r = 0, g = 0, b = 0, a = 1 }
         for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
             local st = host:CreateTexture(nil, "OVERLAY", nil, 6)
             st._zui_own = true
-            st:SetColorTexture(c.r, c.g, c.b, c.a or 1)
+            st._zSide = side
             if side == "TOP" or side == "BOTTOM" then
                 st:SetPoint(side .. "LEFT", tex, side .. "LEFT", 0, 0)
                 st:SetPoint(side .. "RIGHT", tex, side .. "RIGHT", 0, 0)
@@ -882,23 +1009,58 @@ local function FrameIcon(tex, on)
                 st:SetPoint("TOP" .. side, tex, "TOP" .. side, 0, 0)
                 st:SetPoint("BOTTOM" .. side, tex, "BOTTOM" .. side, 0, 0)
             end
-            -- one physical pixel under the ZacUI look (Core_Pixel, which
-            -- loads after this file: looked up when the frame is made)
-            if ns.Pixel then ns.Pixel.Edge(st, side, host)
-            elseif side == "TOP" or side == "BOTTOM" then st:SetHeight(1)
-            else st:SetWidth(1) end
-            st._zPaint = function(self)
-                local k = ns.Col and ns.Col("border") or c
-                self:SetColorTexture(k.r, k.g, k.b, k.a or 1)
+            -- physical pixels under the ZacUI look (Core_Pixel, which loads
+            -- after this file: looked up when the edge is made)
+            if ns.Pixel then ns.Pixel.Edge(st, side, host) end
+            -- (a palette change repaints it: ZacUI's border colour)
+            st._zPaint = function()
+                local cur = rawget(tex, "_zIconEdge")
+                if cur then PaintEdge(strips, cur) end
             end
             strips[#strips + 1] = st
         end
         rawset(tex, "_zIconFrame", strips)
+    end
+    if not strips then return end
+    if on and strips._zLook ~= id then PaintEdge(strips, id) end
+    local a = tex.GetAlpha and tex:GetAlpha() or 1
+    if type(a) ~= "number" then a = 1 end
+    for _, st in ipairs(strips) do
+        if on and a > 0 then st:Show() st:SetAlpha(a) else st:Hide() end
+    end
+end
+
+-- id: the look whose edge it wears, or nil for none
+local function EdgeIcon(tex, id)
+    rawset(tex, "_zIconEdge", id or nil)
+    if id and not rawget(tex, "_zIconHooked") then
+        rawset(tex, "_zIconHooked", true)
         for _, m in ipairs({ "Show", "Hide", "SetShown", "SetAlpha", "SetTexture" }) do
-            if tex[m] then hooksecurefunc(tex, m, SyncFrame) end
+            if tex[m] then hooksecurefunc(tex, m, SyncEdge) end
+        end
+        for _, m in ipairs({ "SetPoint", "ClearAllPoints", "SetAllPoints" }) do
+            if tex[m] then hooksecurefunc(tex, m, Reanchored) end
         end
     end
-    SyncFrame(tex)
+    local strips = rawget(tex, "_zIconFrame")
+    if strips then strips._zLook = nil end    -- (repainted: a setting may have changed)
+    SyncEdge(tex)
+end
+
+-- the icons that could not be measured in the fight: now they can
+local regen = CreateFrame("Frame")
+regen:RegisterEvent("PLAYER_REGEN_ENABLED")
+regen:SetScript("OnEvent", function()
+    for tex in pairs(waiting) do
+        waiting[tex] = nil
+        if rawget(tex, "_zIconEdge") then SyncEdge(tex) end
+    end
+end)
+
+function Look.IconEdge(tex, on, part)
+    if not tex then return end
+    edged[tex] = on and (part or true) or nil
+    EdgeIcon(tex, on and Look.For(part).id or nil)
 end
 
 local function ApplyCrop(tex, e)
@@ -921,11 +1083,11 @@ local function ApplyCrop(tex, e)
     -- a caller's own floor (opts.minCrop: the Class HUD keeps its crop)
     if e.minCrop and c < e.minCrop then c = e.minCrop end
     tex:SetTexCoord(Look.IconCoords(c, w, h))
-    local zacui = (lk or Look.For(e.part)).id == "zacui"
-    if e.border then FrameIcon(tex, zacui) end
+    local id = (lk or Look.For(e.part)).id
+    EdgeIcon(tex, e.border and id or nil)
     -- (2026-12-07) the icon shape (Core_Shapes; only on a client restarted
     -- since the update that brought it)
-    if ns.Shapes and ns.Shapes.Icon then ns.Shapes.Icon(tex, zacui) end
+    if ns.Shapes and ns.Shapes.Icon then ns.Shapes.Icon(tex, id == "zacui") end
 end
 
 function Look.CropIcon(tex, w, h, opts)
@@ -935,12 +1097,8 @@ function Look.CropIcon(tex, w, h, opts)
     if not e then
         e = {}
         cropped[tex] = e
-        -- framed only when the caller asks (opts.border = true) and nothing
-        -- frames it yet: ZacUI's buttons already carry their own 1px edge,
-        -- and a second frame doubled it (the consumables bars)
-        local host = tex.GetParent and tex:GetParent()
-        e.border = opts.border == true and not (host and rawget(host, "_zui_borderTex"))
     end
+    if opts.border ~= nil or e.border == nil then e.border = opts.border ~= false end
     e.w, e.h, e.part = w or e.w, h or e.h, opts.part or e.part
     if opts.minCrop ~= nil then e.minCrop = tonumber(opts.minCrop) end
     -- drawn inside Look.With (a preview of another look), or a settings
@@ -957,18 +1115,21 @@ function Look.ForgetIcon(tex)
     if tex then cropped[tex] = nil end
 end
 
--- the zoom changed (the Icon zoom slider): every icon cropped so far again
+-- an icon setting changed: every icon cropped or edged so far again
 function Look.RecropAll()
     for tex, e in pairs(cropped) do pcall(ApplyCrop, tex, e) end
+    for tex, part in pairs(edged) do pcall(Look.IconEdge, tex, true, part ~= true and part or nil) end
 end
 
--- The Icon zoom slider's preview: a few spell icons at 12 to 64 px, in
--- the live look, cropped by the helper (so the slider re-crops them).
+-- The Icons card's preview: a few spell icons at 12 to 64 px, cropped and
+-- edged by the helper in one look (the look worn now, else `id`), so a
+-- change redraws them; f:SetLook(id) shows another look's.
 local SAMPLE_ICONS = { 132333, 136243, 135358, 134830, 133035, 132109 }
 local SAMPLE_SIZES = { 12, 16, 24, 32, 48, 64 }
-function Look.IconSamples(parent)
+function Look.IconSamples(parent, id)
     local f = CreateFrame("Frame", nil, parent)
     local x, gap = 0, 8
+    local list = {}
     for i, size in ipairs(SAMPLE_SIZES) do
         local holder = CreateFrame("Frame", nil, f)
         holder:SetSize(size, size)
@@ -976,10 +1137,14 @@ function Look.IconSamples(parent)
         local t = holder:CreateTexture(nil, "ARTWORK")
         t:SetAllPoints()
         t:SetTexture(SAMPLE_ICONS[(i - 1) % #SAMPLE_ICONS + 1])
-        Look.CropIcon(t, size, size)
+        Look.CropIcon(t, size, size, { look = id })
+        list[#list + 1] = t
         x = x + size + gap
     end
     f:SetSize(x - gap, SAMPLE_SIZES[#SAMPLE_SIZES])
+    function f:SetLook(lookId)
+        for _, t in ipairs(list) do Look.CropIcon(t, nil, nil, { look = lookId }) end
+    end
     return f
 end
 
@@ -1058,7 +1223,21 @@ function Proxy:SetDrawLayer() end
 -- The edge on `frame`: a BackdropTemplate child wearing spec.file at the
 -- edge size, white (the art's own gold); `r,g,b,a` tint it (quality,
 -- selection, the accent). Re-calling re-tints. Returns the edge frame.
-function Look.AddEdge(frame, spec, r, g, b, a)
+-- wrap: a BORDER round the frame (AddPixelBorder's Classic branch), not a
+-- box's rim. The art's line is drawn its inset in from the edge file's
+-- outer side, so an edge laid on the frame's own box put the line across
+-- the frame - over a bar's fill and an icon's picture, a gap of dark rim
+-- showing outside it. Grown out by that inset, the line lies on the
+-- frame's very edge (2026-12-16, Zac on Classic, the breath bar: "some of
+-- the borders are still not fully on the edge of things"; the on-screen
+-- pieces had it since 12-10, Look.Piece). A box (AddFill) keeps its rim on
+-- its own box.
+local function WrapOut(frame, spec)
+    local size = EdgeSizeFor(frame, spec)
+    return (spec.inset or 4) * size / (spec.edgeSize or 16)
+end
+
+function Look.AddEdge(frame, spec, r, g, b, a, wrap)
     local edge = frame._zui_edge
     if not edge then
         edge = CreateFrame("Frame", nil, frame, "BackdropTemplate")
@@ -1105,6 +1284,13 @@ function Look.AddEdge(frame, spec, r, g, b, a)
         edge:SetPoint("TOPLEFT", frame, "TOPLEFT", -spec.out, spec.out)
         edge:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", spec.out, -spec.out)
     end
+    if wrap and not spec.out and not rawget(edge, "_zFillOn") then
+        local o = WrapOut(frame, spec)
+        edge:ClearAllPoints()
+        edge:SetPoint("TOPLEFT", frame, "TOPLEFT", -o, o)
+        edge:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", o, -o)
+        rawset(edge, "_zWrap", o)
+    end
     if edge.SetBackdrop then
         edge:SetBackdrop({ edgeFile = spec.file, edgeSize = size,
             insets = { left = inset, right = inset, top = inset, bottom = inset } })
@@ -1150,6 +1336,15 @@ function Look.AddFill(frame, spec, file, alpha)
     local size = EdgeSizeFor(frame, spec)
     local inset = spec.inset or 4
     if size < (spec.edgeSize or 16) then inset = math.max(1, math.floor(inset * size / (spec.edgeSize or 16))) end
+    -- (a box's rim is on its own box, even where a border was wrapped round it first)
+    if rawget(edge, "_zWrap") then
+        rawset(edge, "_zWrap", nil)
+        if not spec.out and edge.ClearAllPoints then
+            edge:ClearAllPoints()
+            edge:SetAllPoints(frame)
+        end
+    end
+    rawset(edge, "_zFillOn", true)
     if edge.SetBackdrop then
         edge:SetBackdrop({ bgFile = file, edgeFile = spec.file, edgeSize = size, tile = true, tileSize = 32,
             insets = { left = inset, right = inset, top = inset, bottom = inset } })
@@ -1228,6 +1423,17 @@ function Look.Piece(frame, part, opts)
         if not edge or rawget(edge, "_zPieceKey") ~= key then
             if opts.fill == false then
                 edge = Look.AddEdge(frame, spec, 1, 1, 1, 1)
+                -- an edge over a bar and its icon wraps them: grown out by
+                -- the art's own width (its inset), its line lies on the
+                -- icon's and the bar's very edge instead of across the icon
+                -- (2026-12-10, Zac on Classic: "the borders were nice they
+                -- just needed to be on the actual edge of the icons")
+                if not rawget(edge, "_zNine") and edge.ClearAllPoints then
+                    local o = WrapOut(frame, spec)
+                    edge:ClearAllPoints()
+                    edge:SetPoint("TOPLEFT", frame, "TOPLEFT", -o, o)
+                    edge:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", o, -o)
+                end
             else
                 edge = Look.AddFill(frame, spec, look.bgSmall or look.bgTexture, opts.alpha or 1)
             end
