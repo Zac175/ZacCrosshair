@@ -108,7 +108,14 @@ ev:SetScript("OnEvent", function(self, event, name)
         self:UnregisterEvent("PLAYER_LOGIN")
         if ns.Look and ns.Look.Relatch then ns.Look.Relatch() end
         if ns.ApplyAllMovers then ns.ApplyAllMovers() end
-        Print("v1.0.6 loaded. /zch opens the settings.")
+        -- The login line, once per version: on the first login after an
+        -- install or an update, on any character of the account, then it
+        -- stays out of the chat (ZacCrosshairDB.loginLinesVersion).
+        local v = ns.STANDALONE.version
+        if ZacCrosshairDB.loginLinesVersion ~= v then
+            ZacCrosshairDB.loginLinesVersion = v
+            Print("v" .. v .. " loaded. /zch opens the settings.")
+        end
     else
         if type(ZacCrosshairDB) ~= "table" then return end
         ZacCrosshairDB.handoff = type(ZacCrosshairDB.handoff) == "table" and ZacCrosshairDB.handoff or {}

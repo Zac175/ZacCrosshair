@@ -1,3 +1,6 @@
+v1.0.7
+- The "loaded" line in chat shows once after an install or an update, not at every login.
+
 v1.0.6
 - The settings window, its menus and Edit Mode open and close with a short fade, and windows rise into place.
 
